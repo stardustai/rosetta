@@ -2,11 +2,19 @@
 
 **English** | [简体中文](README.zh-CN.md) | [Deutsch](README.de-DE.md) | [日本語](README.ja-JP.md)
 
-A browser workspace for annotating images, point clouds, video, audio, and text. Import files, configure labels, keep track of tasks, and export the saved results as JSON.
+An open-source, browser-native annotation workspace powered by Stardust AI's **Rosetta** engine — covering 2D, 3D, 4D, video, audio, text, and LLM annotation without requiring a workspace backend.
 
 ![The image annotation workspace](docs/images/05-editor-en.jpg)
 
-The workspace stores tasks and local files in your browser. The annotation editor runs in a separate iframe service. Your site administrator supplies that service's address. Without a connected service, you can still import files, manage tasks, and export saved data.
+## Core Advantages
+
+- **Full-modality Rosetta engine** — Covers 2D images, video, audio, 3D point cloud sequences, multi-sensor 2D/3D projection, 4D scenes, and text/LLM tasks, with 50+ built-in industry scene examples.
+- **Freely nested labels & unified schema** — Visually configure parent-child nested shapes, attributes, and constraints (or edit raw JSON directly), unified under one versioned `PublicAnnotationInput` / `DataRecord` JSON & JSONL format.
+- **Browser-native & local-first** — No workspace backend or database to maintain; drag and drop files or folders to batch-create single-file or consecutive-frame tasks, with local IndexedDB storage, caching, and crash-recovery drafts.
+- **Direct cloud storage & open delivery** — Connect directly to **OSS, OBS, and TOS** in the browser (with STS tokens, directory browsing, and overwrite-safe uploads), and export via local JSON, custom HTTP(S) APIs (`{taskId}` + auth headers), or object storage.
+- **Pluggable algorithm assistance & pre-annotations** — Hook up custom external algorithm endpoints (URL, interaction type, and label mapping) for assisted labeling, or import pre-annotated JSON / JSONL for human review.
+
+> The workspace stores tasks and local files in your browser. The annotation editor runs in a separate iframe service supplied by your site administrator. Without a connected service, you can still import files, manage tasks, and export saved data.
 
 ## Before you start
 
@@ -28,11 +36,11 @@ The **3D point cloud annotation** and **Text entity annotation** examples follow
 
 ## Configure your labels
 
-The setup page puts tool configuration and data preview together. Expand **View data and files** when you need to check which file you are configuring.
+The setup page puts tool configuration, algorithm assistance, raw JSON editing, and data preview together. Expand **View data and files** when you need to check which file you are configuring.
 
 ![Default image tools beside the data preview](docs/images/04-tools-en.jpg)
 
-Select an existing annotation item to edit its label and available fields. Use the tool controls on the left to add the shapes or attributes your task needs. An image task might use boxes for vehicles and points for landmarks. Start with only the labels you plan to use.
+Select an existing annotation item to edit its label and available fields. Use the tool controls on the left to add the shapes, nested sub-attributes, or constraints your task needs. An image task might use boxes for vehicles and points for landmarks. Start with only the labels you plan to use.
 
 For an existing task, open its name in **Task management**, then choose **Configure annotation tools**. Edits are saved to that task. The language selector supports English (default), Chinese, German, and Japanese. Changing the interface language keeps your own label names and task names as you entered them.
 

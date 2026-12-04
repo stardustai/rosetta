@@ -2,11 +2,19 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | **Deutsch** | [日本語](README.ja-JP.md)
 
-Bilder, Punktwolken, Videos, Audio und Texte im Browser annotieren: Dateien importieren, Labels einrichten, Aufgaben verwalten und gespeicherte Ergebnisse als JSON exportieren.
+Ein quelloffener Browser-Arbeitsbereich auf Basis der **Rosetta**-Engine von Stardust AI — für 2D, 3D, 4D, Video, Audio, Text und LLM, ganz ohne eigenes Arbeitsbereichs-Backend.
 
 ![Bildannotation in der deutschen Oberfläche](docs/images/05-editor-de.jpg)
 
-Aufgaben und lokale Dateien bleiben im Browser. Der Annotationseditor läuft in einem eigenen iframe-Dienst, dessen Adresse die Administration hinterlegt. Ohne diesen Dienst können Sie weiterhin Dateien importieren, Aufgaben verwalten und bereits gespeicherte Daten exportieren.
+## Kernvorteile
+
+- **Multimodale Rosetta-Engine** — Deckt 2D-Bilder, Video, Audio, 3D-Punktwolkensequenzen, gemeinsame 2D/3D-Multisensor-Projektion, 4D-Szenen sowie Text-/LLM-Aufgaben ab, inklusive über 50 Branchenbeispielen.
+- **Frei verschachtelbare Labels & einheitliches Schema** — Verschachtelte Formen, Attribute und Regeln visuell (oder direkt als JSON) konfigurieren — einheitlich im versionierten `PublicAnnotationInput`-/ `DataRecord`-Format (JSON & JSONL).
+- **Browser-nativ & Local-First** — Kein Backend oder Datenbankbetrieb nötig; Dateien und Ordner per Drag-and-Drop als Einzelaufgaben oder fortlaufende Bild-/Punktwolken-Sequenzen anlegen, mit IndexedDB-Speicher, Cache und Absturz-Entwurfsschutz.
+- **Direkter Objektspeicher & offener Export** — Direktverbindung zu **OSS, OBS und TOS** im Browser (mit temporären Tokens, Verzeichnisbrowser und überschreibsicherem Upload) sowie Export als lokales JSON, per HTTP(S)-API (`{taskId}` + Auth-Header) oder in den Objektspeicher.
+- **Anbindbare Algorithmus-Assistenz & Vorannotationen** — Eigene externe Algorithmus-Endpunkte (URL, Interaktionstyp und Label-Mapping) einbinden oder vorannotierte JSON-/JSONL-Daten zur Prüfung importieren.
+
+> Aufgaben und lokale Dateien bleiben im Browser. Der Annotationseditor läuft in einem eigenen iframe-Dienst, dessen Adresse die Administration hinterlegt. Ohne diesen Dienst können Sie weiterhin Dateien importieren, Aufgaben verwalten und bereits gespeicherte Daten exportieren.
 
 ## Vor dem ersten Start
 
