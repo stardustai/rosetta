@@ -47,6 +47,8 @@ import {
 } from '../../objectStorage/import';
 import type { StorageObject, StorageSource } from '../../objectStorage/types';
 
+const LARGE_JSON_FILE_BYTES = 512 * 1024;
+
 function defaultName(task: TaskGroup<unknown>) {
   return `${task.name}${
     task.mixedKinds ? ` · ${dataKindLabels[task.kind]}` : ''
@@ -74,6 +76,12 @@ export default function BatchTaskCreateModal({
   const [directory, setDirectory] = useState<CloudDirectorySelection>();
   const [cloudFiles, setCloudFiles] = useState<StorageObject[]>();
   const [jsonText, setJsonText] = useState('');
+  const [debouncedJsonText, setDebouncedJsonText] = useState('');
+  const [uploadedJson, setUploadedJson] = useState<{
+    name: string;
+    text: string;
+    size: number;
+  } | null>(null);
   const [jsonName, setJsonName] = useState('data.json');
   const [readCount, setReadCount] = useState(0);
   const [root, setRoot] = useState('');
@@ -100,6 +108,15 @@ export default function BatchTaskCreateModal({
     onError: (error) => setError(error.message),
   });
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!jsonText) {
+      setDebouncedJsonText('');
+      return;
+    }
+    const delay = jsonText.length > 64 * 1024 ? 300 : 120;
+    const timer = setTimeout(() => setDebouncedJsonText(jsonText), delay);
+    return () => clearTimeout(timer);
+  }, [jsonText]);
   const localPlan = useMemo(() => {
     try {
       return { ...planLocalTasks(files, split, sequence, root), error: '' };
@@ -123,39 +140,46 @@ export default function BatchTaskCreateModal({
       return { tasks: [], skippedCount: 0, error: (error as Error).message };
     }
   }, [cloudFiles, split, sequence, directory]);
+  const activeJsonText = uploadedJson ? uploadedJson.text : debouncedJsonText;
+  const activeJsonName = uploadedJson ? uploadedJson.name : jsonName;
   const jsonPlan = useMemo(() => {
     try {
-      const tasks = jsonText.trim()
-        ? inputsFromJSON(jsonText, jsonName, (record) =>
-            createDefaultOperators(kindFromRecord(record)!),
-          )
-            .flatMap((input) => {
-              const check = validateSchema('PublicAnnotationInput', input);
-              if (!check.valid) throw new Error(check.errorMessage);
-              return tasksFromInput(input, jsonName.replace(/\.jsonl?$/i, ''));
-            })
-            .map((task, index) => ({
-              key: `json:${index}`,
-              name: task.name,
-              path: jsonName,
-              kind: kindFromRecord(sessionRecords(task.input!)[0]) || 'text',
-              mixedKinds: false,
-              sequence: sessionRecords(task.input!)[0].attachmentType.includes(
-                'SEQUENCE',
-              ),
-              files: [task.input],
-              recordCount: 1,
-              fileCount: buildFileTree(sessionRecords(task.input!)).count,
-              totalSize: new Blob([JSON.stringify(task.input)]).size,
-              input: task.input!,
-              submitted: task.submitted,
-            }))
-        : [];
+      if (!activeJsonText.trim()) {
+        return { tasks: [], skippedCount: 0, error: '' };
+      }
+      const rawTasks = inputsFromJSON(activeJsonText, activeJsonName, (record) =>
+        createDefaultOperators(kindFromRecord(record)!),
+      ).flatMap((input) => {
+        const check = validateSchema('PublicAnnotationInput', input);
+        if (!check.valid) throw new Error(check.errorMessage);
+        return tasksFromInput(input, activeJsonName.replace(/\.jsonl?$/i, ''));
+      });
+      const sourceBytes =
+        uploadedJson?.size ?? new Blob([activeJsonText]).size;
+      const tasks = rawTasks.map((task, index) => ({
+        key: `json:${index}`,
+        name: task.name,
+        path: activeJsonName,
+        kind: kindFromRecord(sessionRecords(task.input!)[0]) || 'text',
+        mixedKinds: false,
+        sequence: sessionRecords(task.input!)[0].attachmentType.includes(
+          'SEQUENCE',
+        ),
+        files: [task.input],
+        recordCount: 1,
+        fileCount: buildFileTree(sessionRecords(task.input!)).count,
+        totalSize:
+          rawTasks.length === 1
+            ? sourceBytes
+            : new Blob([JSON.stringify(task.input)]).size,
+        input: task.input!,
+        submitted: task.submitted,
+      }));
       return { tasks, skippedCount: 0, error: '' };
     } catch (error) {
       return { tasks: [], skippedCount: 0, error: (error as Error).message };
     }
-  }, [jsonText, jsonName]);
+  }, [activeJsonText, activeJsonName, uploadedJson?.size]);
   const plan: {
     tasks: TaskGroup<unknown>[];
     skippedCount: number;
@@ -562,28 +586,61 @@ export default function BatchTaskCreateModal({
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 if (!file) return;
+                const text = await file.text();
                 setJsonName(file.name);
-                setJsonText(await file.text());
+                if (file.size > LARGE_JSON_FILE_BYTES) {
+                  setUploadedJson({ name: file.name, text, size: file.size });
+                  setJsonText('');
+                  setDebouncedJsonText('');
+                } else {
+                  setUploadedJson(null);
+                  setJsonText(text);
+                  setDebouncedJsonText(text);
+                }
                 setSelected(undefined);
                 setNames({});
                 event.target.value = '';
               }}
             />
           </label>
-          <Input.TextArea
-            rows={7}
-            value={jsonText}
-            disabled={busy}
-            aria-label={t('JSON data')}
-            placeholder={t(
-              'You can also paste PublicAnnotationInput JSON. Multiple records are split automatically.',
-            )}
-            onChange={(event) => {
-              setJsonText(event.target.value);
-              setSelected(undefined);
-              setNames({});
-            }}
-          />
+          {uploadedJson ? (
+            <Alert
+              type="info"
+              showIcon
+              message={t('Loaded file: {{v0}} ({{v1}})', {
+                v0: uploadedJson.name,
+                v1: formatSize(uploadedJson.size),
+              })}
+              action={
+                <Button
+                  size="small"
+                  disabled={busy}
+                  onClick={() => {
+                    setUploadedJson(null);
+                    setSelected(undefined);
+                    setNames({});
+                  }}
+                >
+                  {t('Clear')}
+                </Button>
+              }
+            />
+          ) : (
+            <Input.TextArea
+              rows={7}
+              value={jsonText}
+              disabled={busy}
+              aria-label={t('JSON data')}
+              placeholder={t(
+                'You can also paste PublicAnnotationInput JSON. Multiple records are split automatically.',
+              )}
+              onChange={(event) => {
+                setJsonText(event.target.value);
+                setSelected(undefined);
+                setNames({});
+              }}
+            />
+          )}
         </div>
       )}
       {mode !== 'json' && (

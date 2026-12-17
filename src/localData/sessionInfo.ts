@@ -83,17 +83,33 @@ export function sessionRecords(input: PublicAnnotationInput) {
 
 export function referencedImportIds(input: PublicAnnotationInput) {
   const found = new Set<string>();
-  function visit(value: unknown) {
+  const stack: unknown[] = [input];
+  while (stack.length) {
+    const value = stack.pop();
     if (typeof value === 'string') {
-      const match = /^local:\/\/([^/]+)\//.exec(value);
-      if (match) found.add(match[1]);
+      if (value.startsWith('local://')) {
+        const match = /^local:\/\/([^/]+)\//.exec(value);
+        if (match) found.add(match[1]);
+      }
     } else if (Array.isArray(value)) {
-      if (typeof value[0] !== 'number') value.forEach(visit);
+      if (value.length && typeof value[0] === 'number') continue;
+      for (let i = value.length - 1; i >= 0; i--) {
+        const child = value[i];
+        if (child && (typeof child === 'object' || typeof child === 'string')) {
+          stack.push(child);
+        }
+      }
     } else if (value && typeof value === 'object') {
-      Object.values(value).forEach(visit);
+      const record = value as Record<string, unknown>;
+      for (const key in record) {
+        if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
+        const child = record[key];
+        if (child && (typeof child === 'object' || typeof child === 'string')) {
+          stack.push(child);
+        }
+      }
     }
   }
-  visit(input);
   return found;
 }
 

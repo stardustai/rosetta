@@ -190,10 +190,18 @@ export function saveSessionConfigurationDraft(
 
 // Tool overrides can change while another tab commits results for the same data.
 function resultRecordKey(record: DataRecord) {
-  const copy = structuredClone(record);
-  if (copy.metadata?.preprocessedData)
-    delete copy.metadata.preprocessedData.operators;
-  return JSON.stringify(copy);
+  if (!record.metadata?.preprocessedData?.operators) {
+    return JSON.stringify(record);
+  }
+  const { operators: _operators, ...preprocessedData } =
+    record.metadata.preprocessedData;
+  return JSON.stringify({
+    ...record,
+    metadata: {
+      ...record.metadata,
+      preprocessedData,
+    },
+  });
 }
 
 async function persistSession(
@@ -224,7 +232,22 @@ async function persistSession(
       );
       // Configuration tabs can hold an older snapshot while another tab saves results.
       // Match records and retain those results instead of overwriting them with defaults.
-      const nextInput = structuredClone(input);
+      // Shallow-copy only the top-level spine; IndexedDB structured-clones on put().
+      const nextInput: PublicAnnotationInput =
+        input.taskParams.type === 'include'
+          ? {
+              ...input,
+              taskParams: {
+                ...input.taskParams,
+                value: { ...input.taskParams.value },
+              },
+            }
+          : {
+              ...input,
+              taskParams: {
+                ...input.taskParams,
+              },
+            };
       let submittedIndices: number[] = [];
       if (previous) {
         const oldResults = inputResults(previous.input);
@@ -367,11 +390,22 @@ export async function createTasks(tasks: NewTask[]) {
     const description = task.description?.trim() || '';
     if (description.length > 2000)
       throw new Error(t('Task instructions cannot exceed 2,000 characters'));
-    const input = structuredClone<PublicAnnotationInput>(
-      task.input || {
-        taskParams: { type: 'multiple', records: [], operators: [] },
-      },
-    );
+    const rawInput = task.input || {
+      taskParams: { type: 'multiple', records: [], operators: [] },
+    };
+    const input: PublicAnnotationInput =
+      rawInput.taskParams.type === 'include'
+        ? {
+            ...rawInput,
+            taskParams: {
+              ...rawInput.taskParams,
+              value: { ...rawInput.taskParams.value },
+            },
+          }
+        : {
+            ...rawInput,
+            taskParams: { ...rawInput.taskParams },
+          };
     if (sessionRecords(input).length !== 1)
       throw new Error(
         t(

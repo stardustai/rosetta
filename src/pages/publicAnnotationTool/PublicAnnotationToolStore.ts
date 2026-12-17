@@ -8,7 +8,6 @@ import {
   TaskParamVersion,
 } from '../../annotation/schema';
 import { RosettaAnnotationDraft } from '../../annotation/contracts/frame-v1';
-import { toJS as toJsRecursively } from 'mobx';
 import { debounce } from 'lodash';
 import {
   action,
@@ -48,7 +47,13 @@ export class PublicAnnotationToolStore {
 
   @observable error?: Error;
 
-  @observable input?: PublicAnnotationInput;
+  @observable.ref input?: PublicAnnotationInput;
+
+  private lastJsonInput?: PublicAnnotationInput;
+
+  isJsonEcho(input?: PublicAnnotationInput) {
+    return !!input && input === this.lastJsonInput;
+  }
 
   @observable sessionId?: string;
 
@@ -115,14 +120,14 @@ export class PublicAnnotationToolStore {
     if (this.input == null) {
       return;
     }
-    if (this.input.algorithms == null) {
-      this.input.algorithms = [];
-    }
-    if (Array.isArray(algorithms)) {
-      this.input.algorithms = algorithms;
-    } else {
-      this.input.algorithms = [...this.input.algorithms, algorithms];
-    }
+    this.lastJsonInput = undefined;
+    const nextAlgorithms = Array.isArray(algorithms)
+      ? algorithms
+      : [...(this.input.algorithms || []), algorithms];
+    this.input = {
+      ...this.input,
+      algorithms: nextAlgorithms,
+    };
   }
 
   @observable format = formatType.OperatorEditor;
@@ -134,6 +139,7 @@ export class PublicAnnotationToolStore {
   @action setData(
     data?: PublicAnnotationInput,
     keepSession = this.managedTask,
+    fromJsonEditor = false,
   ) {
     if (this.managedTask && data) {
       const count =
@@ -150,6 +156,7 @@ export class PublicAnnotationToolStore {
       this.taskName = undefined;
       this.contentRevision = 0;
     }
+    this.lastJsonInput = fromJsonEditor ? data : undefined;
     this.input = data;
     this.activeRecordIndex = Math.min(
       this.activeRecordIndex,
@@ -227,6 +234,7 @@ export class PublicAnnotationToolStore {
         taskResults: records.map((record) => getRecordTaskResult(record)),
       },
     };
+    this.lastJsonInput = undefined;
     this.input = this.managedTask ? { ...previous, ...incoming } : incoming;
     this.activeRecordIndex = 0;
   }
@@ -249,17 +257,40 @@ export class PublicAnnotationToolStore {
     if (this.input == null) {
       return;
     }
-    const record =
-      this.input.taskParams.type === 'include'
-        ? this.input.taskParams.value.record
-        : this.input.taskParams.records[0];
+    if (this.input.taskParams.type === 'include') {
+      const record = this.input.taskParams.value.record;
+      if (typeof record?.attachment === 'string') {
+        this.lastJsonInput = undefined;
+        this.input = {
+          ...this.input,
+          taskParams: {
+            ...this.input.taskParams,
+            value: {
+              ...this.input.taskParams.value,
+              record: { ...record, attachment: url } as DataRecord,
+            },
+          },
+        };
+      }
+      return;
+    }
+    const record = this.input.taskParams.records[0];
     if (typeof record?.attachment === 'string') {
-      record.attachment = url;
+      this.lastJsonInput = undefined;
+      const records = this.input.taskParams.records.slice();
+      records[0] = { ...record, attachment: url } as DataRecord;
+      this.input = {
+        ...this.input,
+        taskParams: {
+          ...this.input.taskParams,
+          records,
+        },
+      };
     }
   }
 
   async getFinalInput() {
-    return toJsRecursively(this.input);
+    return this.input;
   }
 
   @action selectRecord(index: number) {
@@ -269,7 +300,8 @@ export class PublicAnnotationToolStore {
 
   @action applyPreviewDraft(draft: RosettaAnnotationDraft) {
     if (!this.input) return;
-    this.input = applyAnnotationDraft(this, toJsRecursively(this.input), draft);
+    this.lastJsonInput = undefined;
+    this.input = applyAnnotationDraft(this, this.input, draft);
     this.activeRecordIndex = draft.index;
   }
 
@@ -352,30 +384,34 @@ export class PublicAnnotationToolStore {
     if (this.input == null) {
       throw new Error('No input');
     }
-    const input = toJsRecursively(this.input);
-    if (input.taskParams.type === 'include') {
-      const taskResult = input.taskResult ?? {
+    const source = this.input;
+    if (source.taskParams.type === 'include') {
+      const baseResult = source.taskResult ?? {
         notes: [],
         issues: [],
         annotations: createEmptyAnnotationFromTaskParams(
-          input.taskParams.value,
+          source.taskParams.value,
         ),
       };
       const annotations = migrateAnnotation(
-        taskResult.annotations,
-        input.taskParams.value.operators,
+        baseResult.annotations,
+        source.taskParams.value.operators,
       );
-      taskResult.annotations = annotations;
-      input.taskResult = taskResult;
-      return input;
+      return {
+        ...source,
+        taskResult: {
+          ...baseResult,
+          annotations,
+        },
+      };
     }
 
-    const fallbackOperators = input.taskParams.operators;
+    const fallbackOperators = source.taskParams.operators;
     if (fallbackOperators == null) {
       throw new Error('No operators');
     }
-    const taskResults = input.taskParams.taskResults;
-    const newTaskResults = input.taskParams.records
+    const taskResults = source.taskParams.taskResults;
+    const newTaskResults = source.taskParams.records
       .map((record, i) => {
         return {
           taskParams: {
@@ -387,26 +423,33 @@ export class PublicAnnotationToolStore {
         };
       })
       .map((r) => {
-        const taskResult = r.taskResult ?? {
+        const baseResult = r.taskResult ?? {
           notes: [],
           issues: [],
           annotations: createEmptyAnnotationFromTaskParams(r.taskParams),
         };
-        taskResult.annotations = migrateAnnotation(
-          taskResult.annotations,
-          r.taskParams.operators,
-        );
-        return taskResult;
+        return {
+          ...baseResult,
+          annotations: migrateAnnotation(
+            baseResult.annotations,
+            r.taskParams.operators,
+          ),
+        };
       });
-    input.taskParams.taskResults = newTaskResults;
-    return input;
+    return {
+      ...source,
+      taskParams: {
+        ...source.taskParams,
+        taskResults: newTaskResults,
+      },
+    };
   }
 
   setDataWithString = debounce(
     action((v: string) => {
       try {
         const input = JSON.parse(v);
-        this.setData(input, true);
+        this.setData(input, true, true);
       } catch (e) {
         this.error = e as Error;
       }

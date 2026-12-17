@@ -15,6 +15,18 @@ import {
   saveSessionIndex,
   startSession,
 } from './storage';
+import { sessionRecords } from './sessionInfo';
+
+let openingSession: { id: string; session: AnnotationSession } | undefined;
+
+export function takeOpeningSession(id: string): AnnotationSession | undefined {
+  if (openingSession?.id === id) {
+    const { session } = openingSession;
+    openingSession = undefined;
+    return session;
+  }
+  return undefined;
+}
 
 // Call directly from the click handler: reserve the tab before any async work.
 export async function openAnnotationPreview(
@@ -82,13 +94,18 @@ export async function openSavedAnnotation(
   index?: number,
   expectedRevision?: number,
 ) {
-  const session = await loadSession(id);
+  let session = await loadSession(id);
   if (expectedRevision != null && expectedRevision !== session.contentRevision)
     throw new Error(
       t('The task data has changed. Refresh the task details and try again.'),
     );
-  if (index != null) await saveSessionIndex(id, index, session.contentRevision);
-  navigateToSession(await startSession(id, session.contentRevision), target);
+  if (!sessionRecords(session.input).length)
+    throw new Error(t('Import data into the task first'));
+  if (index != null && index !== session.index)
+    session = await saveSessionIndex(id, index, session.contentRevision);
+  if (session.status === 'pending')
+    session = await startSession(id, session.contentRevision);
+  navigateToSession(session, target, index);
 }
 
 function navigateToSession(
@@ -103,5 +120,8 @@ function navigateToSession(
       prepareCredentialHandoff(target, session.id, session.cloudSources);
     else target.opener = null;
     target.location.replace(url);
-  } else history.push(url);
+  } else {
+    openingSession = { id: session.id, session };
+    history.push(url);
+  }
 }

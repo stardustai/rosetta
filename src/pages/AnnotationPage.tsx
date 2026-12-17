@@ -21,7 +21,10 @@ import { useCallback, useEffect, useState } from 'react';
 import ExportTaskModal from '../exports/ExportTaskModal';
 import { loadAnnotationPreview } from '../localData/annotationPreview';
 import type { AnnotationPreview } from '../localData/annotationPreview';
-import { openSavedAnnotation } from '../localData/openAnnotation';
+import {
+  openSavedAnnotation,
+  takeOpeningSession,
+} from '../localData/openAnnotation';
 import type { AnnotationSession } from '../localData/storage';
 import {
   loadSession,
@@ -53,9 +56,8 @@ async function readInput() {
     return { preview };
   }
   if (hash.startsWith('#session/')) {
-    const value = await loadSession(
-      decodeURIComponent(hash.slice('#session/'.length)),
-    );
+    const id = decodeURIComponent(hash.slice('#session/'.length));
+    const value = takeOpeningSession(id) ?? (await loadSession(id));
     const position = new URLSearchParams(window.location.search).get('index');
     const index = position == null ? value.index : Number(position);
     return Number.isInteger(index) && index >= 0

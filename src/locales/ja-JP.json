@@ -623,5 +623,17 @@
   "Delete task “{{name}}” and its annotation results.": "タスク「{{name}}」とそのアノテーション結果を削除します。",
   "This shared data contains {{count}} records and will create {{count}} tasks, including tool configuration and annotation results.": "このデータには {{count}} 件のレコードがあり、{{count}} 件のタスクを作成します。ツール設定と結果もインポートします。",
   "{{count}} tasks selected · {{size}}": "タスク {{count}} 件選択 · {{size}}",
-  "{{count}} records, ": "{{count}} 件、"
+  "{{count}} records, ": "{{count}} 件、",
+  "Large JSON ({{v0}}). Heavy editor features are disabled to prevent lag.": "大きな JSON（{{v0}}）のため、遅延を防ぐ目的で高負荷なエディター機能を無効にしています。",
+  "Large JSON ({{v0}}). Editing tools & algorithms JSON directly keeps the page responsive.": "大きな JSON（{{v0}}）のため、ページの応答性を保つようツールとアルゴリズム設定 JSON のみ編集しています。",
+  "Tools & algorithms JSON": "ツール・アルゴリズム JSON",
+  "Full raw JSON": "生の完全な JSON",
+  "Apply JSON": "JSON を適用",
+  "Format JSON": "JSON を整形",
+  "Download JSON": "JSON をダウンロード",
+  "Import JSON file": "JSON ファイルをインポート",
+  "JSON applied": "JSON を適用しました",
+  "Loaded file: {{v0}} ({{v1}})": "読み込み済みファイル：{{v0}}（{{v1}}）",
+  "Clear": "クリア",
+  "Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.": "結果 JSON が大きいため（{{v0}}）、一部のみプレビュー表示しています。完全な JSON はエクスポートからダウンロードしてください。"
 }

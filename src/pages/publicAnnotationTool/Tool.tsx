@@ -11,7 +11,7 @@ import { GlobalSpinner } from '../../annotation/GlobalSpinner';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { PublicAnnotationInput } from '../../annotation/schema';
 import { debounce } from 'lodash';
-import { reaction, toJS } from 'mobx';
+import { reaction } from 'mobx';
 import { observer } from 'mobx-react';
 import { ElementRef, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { loadSession } from '../../localData/storage';
@@ -38,7 +38,13 @@ const PublicAnnotationJSONEditor = observer(
         <JsonEditor
           ref={jsonEditorRef}
           value={store.input}
+          isEcho={store.isJsonEcho(store.input)}
+          activeRecordIndex={store.activeRecordIndex}
           onChange={(value) => store.setDataWithString(value)}
+          onApplyObject={(next) => {
+            store.setDataWithString.cancel();
+            store.setData(next, true, true);
+          }}
         />
       </Suspense>
     );
@@ -49,9 +55,9 @@ const PublicAnnotationOperatorsEditor = observer(
     useLanguage();
     return (
       <div className="annotation-operator-editor">
-        {store.records.length ? (
+        {store.records.length && store.input ? (
           <OperatorsEditor
-            input={toJS(store.input)}
+            input={store.input}
             initialIndex={store.activeRecordIndex}
             onInputChange={(input) => store.setData(input, true)}
             onProtectionSave={async () => {
@@ -72,9 +78,9 @@ const PublicAnnotationOperatorsEditor = observer(
 export const PublicAnnotationAlgoEditor = observer(
   ({ store }: { store: PublicAnnotationToolStore }) => {
     useLanguage();
-    return store.records.length ? (
+    return store.records.length && store.input ? (
       <AlgorithmEditor
-        input={toJS(store.input)}
+        input={store.input}
         initialIndex={store.activeRecordIndex}
         onInputChange={(input) => store.setData(input, true)}
       />
@@ -112,11 +118,15 @@ const PublicAnnotationTool = observer(function () {
   const [savedCount, setSavedCount] = useState(0);
   const [showCacheManager, setShowCacheManager] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [visitedFrames, setVisitedFrames] = useState<{
+    operators: boolean;
+    algorithms: boolean;
+  }>({ operators: true, algorithms: false });
   useEffect(() => () => store.dispose(), [store]);
   useEffect(
     () =>
       reaction(
-        () => toJS(store.input),
+        () => store.input,
         () => {
           if (!store.managedTask) setConfigSavedAt(undefined);
         },
@@ -181,7 +191,7 @@ const PublicAnnotationTool = observer(function () {
       500,
     );
     const dispose = reaction(
-      () => ({ id: store.sessionId, input: toJS(store.input) }),
+      () => ({ id: store.sessionId, input: store.input }),
       ({ id, input }) => {
         if (id && input) persist({ id, input });
         else persist.cancel();
@@ -452,7 +462,18 @@ const PublicAnnotationTool = observer(function () {
                   key={format}
                   aria-pressed={store.format === format}
                   role="tab"
-                  onClick={() => store.setFormat(format)}
+                  onClick={() => {
+                    if (format === formatType.OperatorEditor) {
+                      setVisitedFrames((prev) =>
+                        prev.operators ? prev : { ...prev, operators: true },
+                      );
+                    } else if (format === formatType.AlgoEditor) {
+                      setVisitedFrames((prev) =>
+                        prev.algorithms ? prev : { ...prev, algorithms: true },
+                      );
+                    }
+                    store.setFormat(format);
+                  }}
                 >
                   {formatTypeToName(format)}
                 </button>
@@ -474,11 +495,31 @@ const PublicAnnotationTool = observer(function () {
             data-preview-open={previewOpen}
           >
             <div className="annotation-config-main min-w-0 h-[var(--annotation-editor-height)] min-h-0">
-              {store.format === formatType.OperatorEditor ? (
-                <PublicAnnotationOperatorsEditor store={store} />
-              ) : store.format === formatType.AlgoEditor ? (
-                <PublicAnnotationAlgoEditor store={store} />
-              ) : (
+              {visitedFrames.operators && (
+                <div
+                  style={{
+                    display:
+                      store.format === formatType.OperatorEditor
+                        ? 'block'
+                        : 'none',
+                    height: '100%',
+                  }}
+                >
+                  <PublicAnnotationOperatorsEditor store={store} />
+                </div>
+              )}
+              {visitedFrames.algorithms && (
+                <div
+                  style={{
+                    display:
+                      store.format === formatType.AlgoEditor ? 'block' : 'none',
+                    height: '100%',
+                  }}
+                >
+                  <PublicAnnotationAlgoEditor store={store} />
+                </div>
+              )}
+              {store.format === formatType.JSON && (
                 <PublicAnnotationJSONEditor store={store} />
               )}
             </div>

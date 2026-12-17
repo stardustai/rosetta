@@ -1,11 +1,17 @@
 import { expose, wrap, type Remote } from 'comlink';
 import { t } from '../i18n';
 import { FRAME_PROTOCOL } from './contracts/frame-v1';
-import type { FrameEditor, FrameHost, FrameMessage } from './contracts/frame-v1';
+import type {
+  FrameCapability,
+  FrameEditor,
+  FrameHost,
+  FrameMessage,
+} from './contracts/frame-v1';
 import type { PublicAnnotationInput } from './schema';
 
 export interface FrameConnection {
   editor: Remote<FrameEditor>;
+  capabilities: ReadonlySet<FrameCapability>;
   closed: Promise<never>;
   close(): void;
 }
@@ -54,6 +60,12 @@ export function connectFrame(
     if (connection && instance === event.data.instance) return;
     connection?.close();
     instance = event.data.instance;
+    const rawCapabilities = Array.isArray(event.data.capabilities)
+      ? event.data.capabilities.filter(
+          (item: unknown): item is FrameCapability => typeof item === 'string',
+        )
+      : [];
+    const capabilities = new Set<FrameCapability>(rawCapabilities);
     const editor = new MessageChannel();
     const parent = new MessageChannel();
     expose(host, parent.port1);
@@ -64,6 +76,7 @@ export function connectFrame(
     void closed.catch(() => {});
     connection = {
       editor: wrap<FrameEditor>(editor.port1),
+      capabilities,
       closed,
       close() {
         editor.port1.close();
@@ -93,52 +106,100 @@ export function connectFrame(
   };
 }
 
+const RESOURCE_PROTOCOLS = new Set([
+  'http:',
+  'https:',
+  'local:',
+  'oss:',
+  'obs:',
+  'tos:',
+]);
+const RESOURCE_PREFIX = /^(?:https?:|local:|oss:|obs:|tos:|\/|data:)/;
+
+/**
+ * Pre-index referenced URLs and directory prefixes once per input object so
+ * repeated resource checks across large multi-frame sequences are O(1) instead
+ * of rescanning the full input tree on every asset request.
+ */
+export function createResourceMatcher(
+  input: PublicAnnotationInput,
+): (url: string) => boolean {
+  const exact = new Set<string>();
+  const directories = new Map<string, Set<string>>();
+  const base =
+    typeof window === 'undefined'
+      ? 'https://host.invalid/'
+      : window.location.href;
+  const stack: unknown[] = [input];
+  while (stack.length) {
+    const value = stack.pop();
+    if (typeof value === 'string') {
+      if (!RESOURCE_PREFIX.test(value)) continue;
+      if (exact.has(value)) continue;
+      exact.add(value);
+      try {
+        const reference = new URL(value, base);
+        if (!RESOURCE_PROTOCOLS.has(reference.protocol)) continue;
+        const originKey = `${reference.protocol}//${reference.host}`;
+        const directory =
+          reference.protocol === 'local:'
+            ? '/'
+            : reference.pathname.slice(
+                0,
+                reference.pathname.lastIndexOf('/') + 1,
+              );
+        let bucket = directories.get(originKey);
+        if (!bucket) {
+          bucket = new Set<string>();
+          directories.set(originKey, bucket);
+        }
+        bucket.add(directory);
+      } catch {
+        // Ignore unparseable strings; exact set still allows literal matches.
+      }
+    } else if (Array.isArray(value)) {
+      if (value.length && typeof value[0] === 'number') continue;
+      for (let i = value.length - 1; i >= 0; i--) {
+        const item = value[i];
+        if (item && (typeof item === 'object' || typeof item === 'string')) {
+          stack.push(item);
+        }
+      }
+    } else if (value && typeof value === 'object') {
+      const record = value as Record<string, unknown>;
+      for (const key in record) {
+        if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
+        const child = record[key];
+        if (child && (typeof child === 'object' || typeof child === 'string')) {
+          stack.push(child);
+        }
+      }
+    }
+  }
+  return (url: string) => {
+    if (exact.has(url)) return true;
+    try {
+      const requested = new URL(url, base);
+      if (!RESOURCE_PROTOCOLS.has(requested.protocol)) return false;
+      const bucket = directories.get(
+        `${requested.protocol}//${requested.host}`,
+      );
+      if (!bucket) return false;
+      if (decodeURIComponent(requested.pathname).split('/').includes('..'))
+        return false;
+      for (const directory of bucket) {
+        if (requested.pathname.startsWith(directory)) return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+}
+
 export function resourceIsReferenced(
   input: PublicAnnotationInput,
   url: string,
 ): boolean {
-  const paths: string[] = [];
-  const visit = (value: unknown) => {
-    if (
-      typeof value === 'string' &&
-      /^(?:https?:|local:|oss:|obs:|tos:|\/|data:)/.test(value)
-    )
-      paths.push(value);
-    else if (Array.isArray(value)) value.forEach(visit);
-    else if (value && typeof value === 'object')
-      Object.values(value).forEach(visit);
-  };
-  visit(input);
-  return paths.some((path) => {
-    if (path === url) return true;
-    try {
-      const base =
-        typeof window === 'undefined'
-          ? 'https://host.invalid/'
-          : window.location.href;
-      const reference = new URL(path, base);
-      const requested = new URL(url, base);
-      if (
-        !['http:', 'https:', 'local:', 'oss:', 'obs:', 'tos:'].includes(
-          reference.protocol,
-        ) ||
-        reference.protocol !== requested.protocol ||
-        reference.host !== requested.host
-      )
-        return false;
-      const directory =
-        reference.protocol === 'local:'
-          ? '/'
-          : reference.pathname.slice(
-              0,
-              reference.pathname.lastIndexOf('/') + 1,
-            );
-      return (
-        requested.pathname.startsWith(directory) &&
-        !decodeURIComponent(requested.pathname).split('/').includes('..')
-      );
-    } catch {
-      return false;
-    }
-  });
+  return createResourceMatcher(input)(url);
 }

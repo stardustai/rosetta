@@ -780,4 +780,19 @@ export const zhCN: Record<string, string> = {
     '这份标注数据包含 {{count}} 条数据，将分别创建 {{count}} 个任务，一同导入工具配置和标注结果。',
   '{{count}} tasks selected · {{size}}': '已选择 {{count}} 个任务 · {{size}}',
   '{{count}} records, ': '{{count}} 条，',
+  'Large JSON ({{v0}}). Heavy editor features are disabled to prevent lag.':
+    'JSON 体积较大（{{v0}}），已关闭语法高亮与折叠以防止卡顿。',
+  'Large JSON ({{v0}}). Editing tools & algorithms JSON directly keeps the page responsive.':
+    'JSON 体积较大（{{v0}}），默认仅编辑工具与算法配置以保持页面流畅。',
+  'Tools & algorithms JSON': '工具与算法配置',
+  'Full raw JSON': '完整原始 JSON',
+  'Apply JSON': '应用 JSON',
+  'Format JSON': '格式化 JSON',
+  'Download JSON': '下载 JSON',
+  'Import JSON file': '导入 JSON 文件',
+  'JSON applied': '已应用 JSON',
+  'Loaded file: {{v0}} ({{v1}})': '已加载文件：{{v0}}（{{v1}}）',
+  Clear: '清空',
+  'Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.':
+    '标注结果 JSON 较大（{{v0}}），当前仅展示截断预览，请通过「导出」下载完整文件。',
 };

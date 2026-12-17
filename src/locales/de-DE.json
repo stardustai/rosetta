@@ -625,5 +625,17 @@
   "{{count}} tasks selected · {{size}}": "{{count}} Aufgaben ausgewählt · {{size}}",
   "{{count}} records, ": "{{count}} Datensätze, ",
   "{{count}} records_one": "{{count}} Datensatz",
-  "{{count}} files_one": "{{count}} Datei"
+  "{{count}} files_one": "{{count}} Datei",
+  "Large JSON ({{v0}}). Heavy editor features are disabled to prevent lag.": "Großes JSON ({{v0}}). Aufwendige Editorfunktionen sind deaktiviert, um Verzögerungen zu vermeiden.",
+  "Large JSON ({{v0}}). Editing tools & algorithms JSON directly keeps the page responsive.": "Großes JSON ({{v0}}). Das direkte Bearbeiten von Werkzeug- und Algorithmus-JSON hält die Seite reaktionsschnell.",
+  "Tools & algorithms JSON": "Werkzeug- & Algorithmus-JSON",
+  "Full raw JSON": "Vollständiges Roh-JSON",
+  "Apply JSON": "JSON anwenden",
+  "Format JSON": "JSON formatieren",
+  "Download JSON": "JSON herunterladen",
+  "Import JSON file": "JSON-Datei importieren",
+  "JSON applied": "JSON angewendet",
+  "Loaded file: {{v0}} ({{v1}})": "Geladene Datei: {{v0}} ({{v1}})",
+  "Clear": "Leeren",
+  "Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.": "Das Ergebnis-JSON ist groß ({{v0}}). Es wird eine gekürzte Vorschau angezeigt; nutzen Sie Export für das vollständige JSON."
 }

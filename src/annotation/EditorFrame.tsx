@@ -1,5 +1,5 @@
 import { Alert, Button, Spin } from 'antd';
-import { toJS } from 'mobx';
+import { transfer } from 'comlink';
 import {
   forwardRef,
   useEffect,
@@ -12,15 +12,26 @@ import {
   annotationConfiguration as configuration,
   fetchResourceURL,
 } from './configuration';
-import { connectFrame, frameURL, resourceIsReferenced } from './connectFrame';
+import {
+  connectFrame,
+  createResourceMatcher,
+  frameURL,
+} from './connectFrame';
 import type { FrameConnection } from './connectFrame';
 import type {
-  FrameLanguage,
   FrameHost,
   FrameInput,
+  FrameLanguage,
   FrameView,
   RosettaAnnotationDraft,
 } from './contracts/frame-v1';
+import {
+  configPayloadSignature,
+  encodeFrameInput,
+  mergeConfigInput,
+  projectConfigInput,
+  unwrapInput,
+} from './framePayload';
 import type { PublicAnnotationInput, TaskParams, TaskResult } from './schema';
 
 export interface RosettaAnnotationProps {
@@ -49,6 +60,35 @@ interface FrameProps extends RosettaAnnotationProps {
   onInputChange?: (input: PublicAnnotationInput) => void;
   onConfigurationSave?: () => Promise<void>;
 }
+
+interface SyncedAnnotationState {
+  input: PublicAnnotationInput;
+  index: number;
+  taskId: string;
+  view: FrameView;
+}
+
+async function sendFrameInput(
+  connection: FrameConnection,
+  method: 'initialize' | 'updateInput',
+  payload: FrameInput,
+): Promise<void> {
+  if (
+    payload.view === 'annotation' &&
+    connection.capabilities.has('encoded-input')
+  ) {
+    const buffer = encodeFrameInput(payload);
+    const encodedMethod =
+      method === 'initialize' ? 'initializeEncoded' : 'updateInputEncoded';
+    const invoke = connection.editor[encodedMethod];
+    if (invoke) {
+      await invoke(transfer(buffer, [buffer]));
+      return;
+    }
+  }
+  await connection.editor[method](payload);
+}
+
 const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
   function EditorFrame(props, ref) {
     const currentLanguage = useLanguage();
@@ -57,9 +97,16 @@ const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
     const frame = useRef<HTMLIFrameElement>(null);
     const latest = useRef(props);
     latest.current = props;
+    const latestLanguage = useRef(language);
+    latestLanguage.current = language;
     const remote = useRef<FrameConnection>();
     const exited = useRef(false);
-    const snapshot = useRef('');
+    const syncedConfig = useRef('');
+    const syncedAnnotation = useRef<SyncedAnnotationState | null>(null);
+    const resourceMatcher = useRef<{
+      input?: PublicAnnotationInput;
+      match?: (url: string) => boolean;
+    }>({});
     const generated = useRef(new Set<string>());
     const waiters = useRef(new Set<(value?: FrameConnection) => void>());
     const [attempt, retry] = useState(0);
@@ -78,14 +125,61 @@ const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
       window.location.origin,
       `${channel}-${attempt}`,
     );
-    const value = (): FrameInput => ({
-      input: toJS(latest.current.input),
-      index: latest.current.initialIndex || 0,
-      view: latest.current.view,
-      taskId: latest.current.taskId || channel,
-      language,
-    });
-    const key = JSON.stringify({ ...value(), language: undefined });
+
+    const buildPayload = (): {
+      payload: FrameInput;
+      configSignature: string;
+      annotationState: SyncedAnnotationState | null;
+    } => {
+      const current = latest.current;
+      const index = current.initialIndex || 0;
+      const taskId = current.taskId || channel;
+      if (current.view === 'annotation') {
+        return {
+          payload: {
+            input: unwrapInput(current.input),
+            index,
+            view: 'annotation',
+            taskId,
+            language: latestLanguage.current,
+          },
+          configSignature: '',
+          annotationState: {
+            input: current.input,
+            index,
+            taskId,
+            view: 'annotation',
+          },
+        };
+      }
+      const projected = projectConfigInput(current.input, index);
+      return {
+        payload: {
+          input: projected,
+          index: 0,
+          view: current.view,
+          taskId,
+          language: latestLanguage.current,
+        },
+        configSignature: configPayloadSignature(projected, current.view, taskId),
+        annotationState: null,
+      };
+    };
+
+    const isReferenced = (url: string) => {
+      const currentInput = latest.current.input;
+      if (
+        resourceMatcher.current.input !== currentInput ||
+        !resourceMatcher.current.match
+      ) {
+        resourceMatcher.current = {
+          input: currentInput,
+          match: createResourceMatcher(currentInput),
+        };
+      }
+      return resourceMatcher.current.match(url);
+    };
+
     async function ready() {
       if (status === 'exited')
         throw new Error(t('The annotation page has exited. Open it again'));
@@ -132,6 +226,8 @@ const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
     useEffect(() => {
       let disposed = false;
       exited.current = false;
+      syncedConfig.current = '';
+      syncedAnnotation.current = null;
       setError('');
       setStatus('loading');
       const timeout = setTimeout(() => {
@@ -142,6 +238,32 @@ const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
             ),
           );
       }, 15000);
+      const applyIncomingConfig = (incoming: PublicAnnotationInput) => {
+        const current = latest.current;
+        const index = current.initialIndex || 0;
+        const taskId = current.taskId || channel;
+        if (current.view === 'annotation') {
+          syncedAnnotation.current = {
+            input: incoming,
+            index,
+            taskId,
+            view: 'annotation',
+          };
+          return incoming;
+        }
+        const merged = mergeConfigInput(
+          current.input,
+          index,
+          current.view,
+          incoming,
+        );
+        syncedConfig.current = configPayloadSignature(
+          projectConfigInput(merged, index),
+          current.view,
+          taskId,
+        );
+        return merged;
+      };
       const host: FrameHost = {
         async blockingDialogChanged(open) {
           latest.current.onBlockingDialogChange?.(open);
@@ -157,25 +279,25 @@ const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
           await latest.current.onProtectionSave(draft);
         },
         changeInput: async (input) => {
-          snapshot.current = JSON.stringify({
-            ...value(),
-            input,
-            language: undefined,
-          });
-          latest.current.onInputChange?.(input);
+          const next = applyIncomingConfig(input);
+          latest.current.onInputChange?.(next);
         },
         saveConfiguration: async (input) => {
-          latest.current.onInputChange?.(input);
+          const next = applyIncomingConfig(input);
+          latest.current.onInputChange?.(next);
           await latest.current.onConfigurationSave?.();
         },
         changeIndex: async (index) => {
+          if (syncedAnnotation.current) {
+            syncedAnnotation.current = {
+              ...syncedAnnotation.current,
+              index,
+            };
+          }
           latest.current.onChangeIndex?.(index);
         },
         resolveResource: async (url) => {
-          if (
-            !generated.current.has(url) &&
-            !resourceIsReferenced(latest.current.input, url)
-          )
+          if (!generated.current.has(url) && !isReferenced(url))
             throw new Error(
               t('This resource does not belong to the current annotation data'),
             );
@@ -216,18 +338,16 @@ const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
               }
             }
           });
-          const initial = value();
+          const initial = buildPayload();
           void Promise.race([
-            connection.editor.initialize(initial),
+            sendFrameInput(connection, 'initialize', initial.payload),
             connection.closed,
           ])
             .then(() => {
               if (disposed) return;
               remote.current = connection;
-              snapshot.current = JSON.stringify({
-                ...initial,
-                language: undefined,
-              });
+              syncedConfig.current = initial.configSignature;
+              syncedAnnotation.current = initial.annotationState;
               clearTimeout(timeout);
               setError('');
               setStatus('ready');
@@ -251,13 +371,37 @@ const EditorFrame = forwardRef<RosettaAnnotationHandle, FrameProps>(
           .catch(() => {});
       };
     }, [address.href, attempt]);
+
     useEffect(() => {
-      if (!remote.current || key === snapshot.current) return;
-      snapshot.current = key;
-      void remote.current.editor
-        .updateInput(value())
-        .catch((failure) => setError(failure.message));
-    }, [key, status]);
+      if (!remote.current || status !== 'ready') return;
+      if (props.view === 'annotation') {
+        const index = props.initialIndex || 0;
+        const taskId = props.taskId || channel;
+        const previous = syncedAnnotation.current;
+        if (
+          previous &&
+          previous.input === props.input &&
+          previous.index === index &&
+          previous.taskId === taskId &&
+          previous.view === props.view
+        ) {
+          return;
+        }
+        const next = buildPayload();
+        syncedAnnotation.current = next.annotationState;
+        void sendFrameInput(remote.current, 'updateInput', next.payload).catch(
+          (failure) => setError(failure.message),
+        );
+        return;
+      }
+      const next = buildPayload();
+      if (next.configSignature === syncedConfig.current) return;
+      syncedConfig.current = next.configSignature;
+      void sendFrameInput(remote.current, 'updateInput', next.payload).catch(
+        (failure) => setError(failure.message),
+      );
+    }, [props.input, props.initialIndex, props.view, props.taskId, status]);
+
     return (
       <div
         className="rosetta-frame"

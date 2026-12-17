@@ -6,8 +6,9 @@ import {
 } from '@ant-design/icons';
 import { Alert, Button, Descriptions, Spin, Tree, message } from 'antd';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import ExportTaskModal from '../../exports/ExportTaskModal';
+import { formatSize } from '../../localData/files';
 import { buildFileTree } from '../../localData/fileTree';
 import { openSavedAnnotation } from '../../localData/openAnnotation';
 import { dataKindLabels, kindFromRecord } from '../../localData/presets';
@@ -17,6 +18,9 @@ import TaskLayout from './TaskLayout';
 import { TaskStatusTag } from './TaskStatus';
 import { useLocalTask } from './useLocalTasks';
 
+const RESULT_PREVIEW_MAX_BYTES = 200 * 1024;
+const RESULT_PREVIEW_SLICE = 100 * 1024;
+
 export default function TaskDetailPage() {
   useLanguage();
   const { id = '' } = useParams();
@@ -25,6 +29,32 @@ export default function TaskDetailPage() {
   const { task, loading, error } = useLocalTask(id);
   const [busy, setBusy] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const records = useMemo(
+    () => (task ? sessionRecords(task.input) : []),
+    [task],
+  );
+  const files = useMemo(() => buildFileTree(records), [records]);
+  const result = useMemo(
+    () => (task ? inputResults(task.input)[0] : undefined),
+    [task],
+  );
+  const resultPreview = useMemo(() => {
+    if (!result) return null;
+    const compact = JSON.stringify(result);
+    if (!compact) return null;
+    if (compact.length <= RESULT_PREVIEW_MAX_BYTES) {
+      return {
+        text: JSON.stringify(result, null, 2),
+        truncated: false,
+        size: compact.length,
+      };
+    }
+    return {
+      text: `${compact.slice(0, RESULT_PREVIEW_SLICE)}\n…`,
+      truncated: true,
+      size: compact.length,
+    };
+  }, [result]);
   if (loading)
     return (
       <TaskLayout>
@@ -48,9 +78,6 @@ export default function TaskDetailPage() {
         />
       </TaskLayout>
     );
-  const records = sessionRecords(task.input);
-  const files = buildFileTree(records);
-  const result = inputResults(task.input)[0];
   const kind = kindFromRecord(records[0]);
   return (
     <TaskLayout
@@ -127,10 +154,23 @@ export default function TaskDetailPage() {
         </section>
         <section className="task-list-panel task-data-details">
           <h2>{t('Annotation results')}</h2>
-          {result ? (
-            <pre className="task-result-json max-h-120 overflow-auto whitespace-pre-wrap wrap-anywhere text-[12px] text-workspace-ink">
-              {JSON.stringify(result, null, 2)}
-            </pre>
+          {resultPreview ? (
+            <>
+              {resultPreview.truncated && (
+                <Alert
+                  type="info"
+                  showIcon
+                  className="mb-3"
+                  message={t(
+                    'Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.',
+                    { v0: formatSize(resultPreview.size) },
+                  )}
+                />
+              )}
+              <pre className="task-result-json max-h-120 overflow-auto whitespace-pre-wrap wrap-anywhere text-[12px] text-workspace-ink">
+                {resultPreview.text}
+              </pre>
+            </>
           ) : (
             <p>
               {t(
