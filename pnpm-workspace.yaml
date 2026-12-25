@@ -6,7 +6,7 @@ allowBuilds:
   tos-crc64-js: false
 
 catalog:
-  axios: 0.35.0
+  axios: 0.36.0
 
 overrides:
   '@volcengine/tos-sdk>axios': 'catalog:'
