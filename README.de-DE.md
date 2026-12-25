@@ -201,3 +201,10 @@ Die Oberfläche verwendet englische Nachrichtenschlüssel aus `src/messages.ts`;
 Die OBS- und TOS-SDKs verwenden axios 0.35.0 über gezielte Overrides in `pnpm-workspace.yaml`. TOS importiert noch die entfernte Factory `createError`; der Alias in `vite.config.ts` stellt sie mit dem öffentlichen Typ `AxiosError` bereit. Der Transporttest prüft beide echten Browser-SDKs gegen einen lokalen HTTP-Server: signierte Anfragen, Seitennavigation, JSON-Uploads und Zugriffsfehler. Behalten Sie diesen Alias bei axios-Updates bei, bis TOS den alten Import entfernt.
 
 Die Bilder wurden in der laufenden deutschen Oberfläche mit den mitgelieferten Beispieldaten aufgenommen. Aufnahmebedingungen stehen in den [Screenshot-Notizen](docs/images/README.de-DE.md). Verwendete Bibliotheken und Zuständigkeiten beschreibt die [Architekturübersicht](docs/architecture.md).
+
+## Lizenz & kommerzielle Bedingungen
+
+- **Open-Source-Workspace (`annotation-tool`)**: Lizenziert unter der [Apache License 2.0](LICENSE) (siehe [NOTICE](NOTICE)). Frontend-Workspace und `rosetta-frame-v1`-Vertrag können frei genutzt, angepasst und selbst gehostet werden.
+- **Rosetta-Annotations-Engine (`@stardustai/rosetta-annotation-sdk`) & gehosteter Dienst**: Proprietäre Software von Stardust AI unter gesonderten Geschäftsbedingungen:
+  - **Community Free**: Kostenlos für persönliche, akademische und nicht-kommerzielle Evaluierung innerhalb monatlicher Kontingente (300 Standard-Aufgaben für 2D/Text/Audio und 30 3D/4D/Video-Aufgaben pro Monat; wiederholtes Speichern derselben Aufgabe zählt nicht mehrfach, Exporte bleiben stets verfügbar).
+  - **Pro / Commercial / Cloud SaaS / Enterprise**: Kommerzielle Nutzung, höhere Kontingente, Self-Hosting von `annotation-api`, SDK-Einbettung (`rosetta-frame-v1`), Team-SaaS sowie Enterprise-Deployments erfordern eine kommerzielle Lizenz ([contacts@stardust.ai](mailto:contacts@stardust.ai)).

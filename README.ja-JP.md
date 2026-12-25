@@ -201,3 +201,10 @@ UI の翻訳キーは `src/messages.ts` の英文です。追加の言語カタ�
 OBS と TOS の SDK は、`pnpm-workspace.yaml` の対象を限定した overrides により axios 0.35.0 を使います。TOS は削除済みの `createError` をまだ import するため、`vite.config.ts` の alias が公開型 `AxiosError` を使って補っています。ストレージの転送テストでは、両社の実際のブラウザー SDK をローカル HTTP サーバーへ接続し、署名付きリクエスト、ページング、JSON のアップロード、権限エラーを確認します。TOS 側で古い import がなくなるまで、axios 更新時もこの alias を残してください。
 
 本書の画像は、付属のサンプルデータを使い、日本語に切り替えた実際の画面から撮影しました。撮影条件は[スクリーンショットについて](docs/images/README.ja-JP.md)、開発ライブラリーと処理の分担は[構成ガイド](docs/architecture.md)を参照してください。
+
+## ライセンスと商用利用条件
+
+- **オープンソースワークスペース（`annotation-tool`）**：[Apache License 2.0](LICENSE) に基づいて公開されています（詳細は [NOTICE](NOTICE) を参照）。ブラウザー向けフロントエンドおよび `rosetta-frame-v1` ホスト契約を自由に利用・改変・セルフホストできます。
+- **Rosetta アノテーションエンジン（`@stardustai/rosetta-annotation-sdk`）およびホスト型サービス**：Stardust AI のプロプライエタリソフトウェアであり、個別の商用利用規約が適用されます。
+  - **Community Free**：個人学習・学術研究・非商用評価向けに月間ユニークタスク枠（2D/テキスト/音声 300 件・3D/4D/動画 30 件／月）内で無料提供されます。同一タスクの再保存は追加消費せず、保存済み結果のエクスポートも制限しません。
+  - **Pro / Commercial / Cloud SaaS / Enterprise**：商用本番利用、上限超過の解除、`annotation-api` のセルフホスト、`rosetta-frame-v1` SDK 埋め込み、チーム SaaS、エンタープライズ導入には商用ライセンスが必要です（お問い合わせ：[contacts@stardust.ai](mailto:contacts@stardust.ai)）。

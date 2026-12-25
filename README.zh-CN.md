@@ -203,3 +203,10 @@ OBS 和 TOS SDK 通过 `pnpm-workspace.yaml` 中的定向 pnpm overrides 使用 
 本文截图来自实际运行的工作区和标注服务，使用的是项目内置样例。[截图说明](docs/images/README.md) 列出了对应页面和数据。
 
 开发依赖和业务代码边界见[代码组织说明](docs/architecture.zh-CN.md)。
+
+## 开源协议与商业授权
+
+- **开源工作台（`annotation-tool`）**：基于 [Apache License 2.0](LICENSE) 协议开源（详见 [NOTICE](NOTICE)），可自由使用、修改和部署本浏览器前端工作台及 `rosetta-frame-v1` 宿主协议。
+- **私有标注引擎（`@stardustai/rosetta-annotation-sdk`）与托管服务**：由星尘数据（Stardust AI）拥有知识产权，受独立商业条款约束：
+  - **个人免费版（Community Free）**：面向个人学习、高校科研及非商业项目评估免费开放，按月提供去重任务配额（每月 300 条 2D/文本/音频任务及 30 帧 3D/4D/视频任务；同一任务反复保存不重复扣减，且不限制已有结果的导出）。
+  - **专业版 / 商业自托管 / Cloud SaaS / 企业定制**：用于商业生产、超额用量解锁、内网独立部署 `annotation-api`、将编辑器通过 `rosetta-frame-v1` 嵌入自有业务系统，或采购多人协同 SaaS 与企业私有化定制，需获取对应商业授权。商务咨询请联系 [contacts@stardust.ai](mailto:contacts@stardust.ai)。

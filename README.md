@@ -201,3 +201,10 @@ The OBS and TOS SDKs use axios 0.35.0 through scoped pnpm overrides in `pnpm-wor
 The screenshots in this guide were captured from the running workspace and annotation service using the included example data. [Capture notes](docs/images/README.md) list the views and samples.
 
 Development libraries and implementation boundaries are listed in [the architecture notes](docs/architecture.md).
+
+## License & Commercial Terms
+
+- **Open-source workspace (`annotation-tool`)**: Licensed under the [Apache License 2.0](LICENSE) (see [NOTICE](NOTICE)). You may freely use, modify, and self-host this browser frontend and its `rosetta-frame-v1` host contract.
+- **Rosetta annotation engine (`@stardustai/rosetta-annotation-sdk`) & hosted service**: Proprietary software owned by Stardust AI, governed by separate Commercial Terms:
+  - **Community Free**: Free for personal, academic, and non-commercial evaluation within monthly distinct-task quotas (300 standard 2D/text/audio tasks and 30 3D/4D/video tasks per month; re-saving the same task does not consume extra quota, and exporting saved results is never locked).
+  - **Pro / Commercial / Cloud SaaS / Enterprise**: Commercial production usage, higher quotas, self-hosted `annotation-api`, `rosetta-frame-v1` SDK embedding, multi-user Cloud SaaS workflows, and air-gapped enterprise or custom deployments require a valid commercial license. Contact [contacts@stardust.ai](mailto:contacts@stardust.ai).
