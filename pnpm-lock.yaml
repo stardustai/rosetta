@@ -1657,8 +1657,8 @@ packages:
     resolution: {integrity: sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==}
     engines: {node: '>= 14'}
 
-  http-proxy-middleware@2.0.11:
-    resolution: {integrity: sha512-vTR6+QTUDDOQ3a5RI5YwSwSx3roJjLLAi+PBNFmBWDfrfk7zVteTFSMq6E8+FhnJ8yjMOTZfk71fRAFv1gl2OQ==}
+  http-proxy-middleware@2.0.12:
+    resolution: {integrity: sha512-XlshaD1JTph+1Itj2B+m+zrVaMKmdYkE+452U+scHCsQgL2eXpjGliTmHLZi8Ly5/w86IC9ZGrOYTuzTyUMxAg==}
     engines: {node: '>=12.0.0'}
     peerDependencies:
       '@types/express': ^4.17.13
@@ -3492,7 +3492,7 @@ snapshots:
       axios-adapter-uniapp: 0.1.4(debug@4.4.3)
       crypto-js: 4.2.0
       debug: 4.4.3
-      http-proxy-middleware: 2.0.11(debug@4.4.3)
+      http-proxy-middleware: 2.0.12(debug@4.4.3)
       lodash: 4.17.21
       qs: 6.17.1
       tos-crc64-js: 0.0.1
@@ -3954,7 +3954,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  http-proxy-middleware@2.0.11(debug@4.4.3):
+  http-proxy-middleware@2.0.12(debug@4.4.3):
     dependencies:
       '@types/http-proxy': 1.17.17
       http-proxy: 1.18.1(debug@4.4.3)
