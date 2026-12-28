@@ -24,6 +24,8 @@ The interface opens in English. Use the selector in the top-right corner to swit
 
 ## Try the included image example
 
+The start page includes a quick-start panel that explains the 3D-first, multimodal workflow and opens the bundled point-cloud example in one click. Saving a built-in example keeps its sample name in **Task management**, so the first task is ready to identify and reopen.
+
 1. Open **Start annotating** in the sidebar.
 2. Under **Example data**, choose **Image object annotation**. The street scene is included with the app; you do not need to upload a file.
 3. Choose **View data and files** to check the image and its file reference.

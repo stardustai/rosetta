@@ -6,7 +6,7 @@ import type {
 } from '../annotation/schema';
 import type { RosettaAnnotationDraft } from '../annotation/contracts/frame-v1';
 import { filterTaskInput, inputOperators, inputResults } from './taskInput';
-import { sessionRecords } from './sessionInfo';
+import { recordName, sessionRecords } from './sessionInfo';
 import type { AnnotationSession } from './sessionInfo';
 import {
   loadSession,
@@ -91,7 +91,9 @@ export class QuickSession {
       ? await saveQuickRecovery(item, id, previous?.contentRevision)
       : await saveSession(item, id, undefined, undefined, {
           preserveResults: true,
-          name: this.details[index]?.name,
+          name:
+            this.details[index]?.name ||
+            recordName(sessionRecords(input)[index]),
           description: this.details[index]?.description,
           requireExisting: !!previous,
           expectedRevision: previous?.contentRevision,

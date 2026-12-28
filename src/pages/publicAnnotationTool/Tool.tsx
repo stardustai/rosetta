@@ -28,6 +28,7 @@ import {
   formatType,
   PublicAnnotationToolStore,
 } from './PublicAnnotationToolStore';
+import { exampleInput, quickExamples } from './quickExamples';
 const JsonEditor = lazy(() => import('./JSONEdit'));
 const PublicAnnotationJSONEditor = observer(
   ({ store }: { store: PublicAnnotationToolStore }) => {
@@ -279,6 +280,13 @@ const PublicAnnotationTool = observer(function () {
       setBusy(false);
     }
   }
+  async function openExampleWithName(
+    input: PublicAnnotationInput,
+    name: string,
+  ) {
+    store.quickSession.setDetails([{ name }]);
+    await openExample(input);
+  }
   function reset() {
     Modal.confirm({
       title: t('Change data'),
@@ -403,10 +411,47 @@ const PublicAnnotationTool = observer(function () {
     >
       {!store.managedTask && (
         <div>
+          {!hasData && (
+            <section
+              className="annotation-quick-start"
+              aria-label={t('Rosetta quick start')}
+            >
+              <div className="annotation-quick-start-copy">
+                <p className="annotation-quick-start-kicker">{t('Rosetta standalone tool')}</p>
+                <h1>{t('Annotate 3D and multimodal data faster')}</h1>
+                <p>
+                  {t(
+                    'Try point clouds, images, and text in the browser. Configure algorithm assistance, keep data local, and export results when you are ready.',
+                  )}
+                </p>
+                <div
+                  className="annotation-quick-start-points"
+                  aria-label={t('Rosetta capabilities')}
+                >
+                  <span>{t('3D-first annotation')}</span>
+                  <span>{t('Multimodal workflows')}</span>
+                  <span>{t('Algorithm assistance')}</span>
+                </div>
+              </div>
+              <Button
+                type="primary"
+                className="annotation-quick-start-cta"
+                onClick={() =>
+                  void openExampleWithName(
+                    exampleInput(quickExamples[1]),
+                    quickExamples[1].name,
+                  )
+                }
+              >
+                {t('Try the 3D point cloud demo')}
+                <ArrowRightOutlined />
+              </Button>
+            </section>
+          )}
           <SceneSelect
             store={store}
-            onSelect={(input) => {
-              void openExample(input);
+            onSelect={(input, name) => {
+              void openExampleWithName(input, name);
             }}
           />
         </div>

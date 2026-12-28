@@ -152,6 +152,15 @@ export const zhCN: Record<string, string> = {
   Completed: '已完成',
   'Untitled data': '未命名数据',
   'Untitled task': '未命名任务',
+  'Rosetta quick start': 'Rosetta 快速开始',
+  'Rosetta standalone tool': 'Rosetta 独立标注工具',
+  'Annotate 3D and multimodal data faster': '更快完成 3D 与多模态数据标注',
+  'Try point clouds, images, and text in the browser. Configure algorithm assistance, keep data local, and export results when you are ready.':
+    '直接在浏览器试用点云、图片和文本标注，配置算法辅助，数据保存在本机，准备好后再导出结果。',
+  'Rosetta capabilities': 'Rosetta 能力',
+  '3D-first annotation': '3D 优先标注',
+  'Multimodal workflows': '多模态流程',
+  'Try the 3D point cloud demo': '试用 3D 点云样例',
   'JSON / example data': 'JSON / 示例数据',
   'No data imported': '未导入数据',
   'No supported images, point clouds, audio, video, or text files were found':

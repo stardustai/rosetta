@@ -126,6 +126,17 @@ test('offline quick saves persist files, split records, and reuse IDs after tool
   }
 });
 
+test('quick saves derive a task name from the selected record when no name was provided', async () => {
+  const owner = {};
+  const { input } = selection(owner);
+  try {
+    const saved = await new QuickSession().saveAll(input);
+    assert.equal(saved[0].name, 'first.png');
+  } finally {
+    releaseStagedImports(owner);
+  }
+});
+
 test('failed task commits clean staged files from IndexedDB and remain retryable', async () => {
   const owner = {};
   const { input, data } = selection(owner);
