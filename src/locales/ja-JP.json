@@ -635,5 +635,13 @@
   "JSON applied": "JSON を適用しました",
   "Loaded file: {{v0}} ({{v1}})": "読み込み済みファイル：{{v0}}（{{v1}}）",
   "Clear": "クリア",
-  "Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.": "結果 JSON が大きいため（{{v0}}）、一部のみプレビュー表示しています。完全な JSON はエクスポートからダウンロードしてください。"
+  "Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.": "結果 JSON が大きいため（{{v0}}）、一部のみプレビュー表示しています。完全な JSON はエクスポートからダウンロードしてください。",
+  "Rosetta quick start": "Rosetta クイックスタート",
+  "Rosetta standalone tool": "Rosetta 独立型アノテーションツール",
+  "Annotate 3D and multimodal data faster": "3D とマルチモーダルデータをより速くアノテーション",
+  "Try point clouds, images, and text in the browser. Configure algorithm assistance, keep data local, and export results when you are ready.": "ブラウザーで点群、画像、テキストを試せます。アルゴリズム支援を設定し、データをローカルに保管して、準備ができたら結果をエクスポートします。",
+  "Rosetta capabilities": "Rosetta の機能",
+  "3D-first annotation": "3D 中心のアノテーション",
+  "Multimodal workflows": "マルチモーダルワークフロー",
+  "Try the 3D point cloud demo": "3D 点群サンプルを試す"
 }

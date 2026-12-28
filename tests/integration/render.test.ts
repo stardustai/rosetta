@@ -252,6 +252,11 @@ test(
         () => document.querySelector('.ant-app'),
         'The public provider should mount',
       );
+      assert.ok(
+        document.querySelector('.annotation-quick-start'),
+        'The empty workspace should explain the product and offer a quick start',
+      );
+      assert.ok(findButton(document, 'Try the 3D point cloud demo'));
       assert.equal(
         document.querySelector<HTMLElement>('.ant-app')!.style.height,
         '100%',

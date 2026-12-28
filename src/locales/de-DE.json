@@ -637,5 +637,13 @@
   "JSON applied": "JSON angewendet",
   "Loaded file: {{v0}} ({{v1}})": "Geladene Datei: {{v0}} ({{v1}})",
   "Clear": "Leeren",
-  "Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.": "Das Ergebnis-JSON ist groß ({{v0}}). Es wird eine gekürzte Vorschau angezeigt; nutzen Sie Export für das vollständige JSON."
+  "Result JSON is large ({{v0}}). Showing a truncated preview; use Export to download the full JSON.": "Das Ergebnis-JSON ist groß ({{v0}}). Es wird eine gekürzte Vorschau angezeigt; nutzen Sie Export für das vollständige JSON.",
+  "Rosetta quick start": "Rosetta-Schnellstart",
+  "Rosetta standalone tool": "Eigenständiges Rosetta-Annotationswerkzeug",
+  "Annotate 3D and multimodal data faster": "3D- und multimodale Daten schneller annotieren",
+  "Try point clouds, images, and text in the browser. Configure algorithm assistance, keep data local, and export results when you are ready.": "Testen Sie Punktwolken, Bilder und Text direkt im Browser. Konfigurieren Sie die Algorithmusunterstützung, speichern Sie Daten lokal und exportieren Sie die Ergebnisse, wenn Sie bereit sind.",
+  "Rosetta capabilities": "Rosetta-Funktionen",
+  "3D-first annotation": "3D-orientierte Annotation",
+  "Multimodal workflows": "Multimodale Abläufe",
+  "Try the 3D point cloud demo": "3D-Punktwolkenbeispiel testen"
 }

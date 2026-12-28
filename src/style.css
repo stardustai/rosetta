@@ -777,6 +777,39 @@ body {
 .annotation-tool-page-content {
   @apply py-6 px-7.5;
 }
+.annotation-quick-start {
+  @apply flex items-center justify-between gap-6 mb-5.5 py-6 px-6 bg-workspace-surface border border-solid border-workspace-border rounded-sm;
+  background: linear-gradient(110deg, var(--workspace-surface), var(--workspace-surface-secondary));
+}
+.annotation-quick-start-copy {
+  @apply min-w-0;
+}
+.annotation-quick-start-kicker {
+  @apply m-0 mb-2 text-[11px] uppercase tracking-[0.12em] text-[#79a8ff] font-semibold;
+}
+.annotation-quick-start h1 {
+  @apply mt-0 mx-0 mb-2 text-[22px] leading-[1.35] font-semibold text-workspace-ink;
+}
+.annotation-quick-start-copy > p:not(.annotation-quick-start-kicker) {
+  @apply max-w-[720px] m-0 text-[13px] leading-[1.8] text-workspace-muted;
+}
+.annotation-quick-start-points {
+  @apply flex flex-wrap gap-2.5 mt-4;
+}
+.annotation-quick-start-points span {
+  @apply py-1 px-2.5 rounded-full bg-workspace-secondary text-workspace-muted text-[11px];
+}
+.annotation-quick-start-cta {
+  @apply shrink-0;
+}
+@media (max-width: 760px) {
+  .annotation-quick-start {
+    @apply items-start flex-col;
+  }
+  .annotation-quick-start-cta {
+    @apply w-full;
+  }
+}
 .annotation-scene-panel {
   @apply py-4.5 px-5 mb-5.5 bg-workspace-surface border border-solid border-workspace-border rounded-sm;
 }
